@@ -1,59 +1,34 @@
-from pprint import pprint
+"""Step 5 - Revenue: create an invoice and list invoices.
 
-from constants import *
+Legacy equivalent: ``my_account.Invoices.create_invoice(...)`` /
+``get_invoices_list()``. Banks, styleguides and invoice import/export from the
+legacy walkthrough are not part of the curated client schema and are omitted.
+"""
 
-#### BANK
-bank_data = {
-            "name": "bank test",
-            "currency": currency_pk,
-            "country": "FR",
-            "iban": f"XXX-test",
-            "bic": f"XXX-test",
-            "rib": f"XXX-test",
-            "teams": [str(team_pk)],
-            "projects": [str(project_pk)]
-        }
-my_account.Banks.create_bank(bank_data)
-pprint(my_account.Banks.get_banks_list())
+from __future__ import annotations
 
-### INVOICE TEST
-invoice_data = {
-                "project": project_pk,
-                "invoice_date": '05-08-2022',
-                "due_date": '05-09-2022',
-                "references": "test ref",
-                "type": 4,
-                "is_sent": False
-            }
-my_account.Invoices.create_invoice(team_pk, invoice_data)
-pprint(my_account.Invoices.get_invoices_list())
+from _session import api_date, connect, first_id, show
 
-##### GRAPHIC CHARTER
-styleguide_data = {
-                "logo": "test"
-            }
-my_account.Styleguides.create_styleguide({"name": "test style"})
-my_account.Styleguides.update_styleguide(styleguide_pk, styleguide_data)
-my_account.Styleguides.delete_styleguide(177) # delete the default one
-pprint(my_account.Styleguides.get_styleguides_list())
+from ooti._client.api.clients import clients_list
+from ooti._client.api.invoices import invoices_create, invoices_list
+from ooti._client.api.projects import projects_list
+from ooti._client.models import InvoiceCreateRequest
 
-##### INVOICE IMPORT
-# FIXME status 201 but not appeared in import list -> not working maybe Settings
-# import_data = {
-#     "team": team_pk,
-#     "project": project_pk,
-#     "type": 12,
-# }
-# pprint(my_account.Imports.create_import(import_data))
+ooti = connect()
 
-##### VALIDATE INVOICE
-pprint(my_account.Teams.update_team_details(team_pk, {"invoicing_is_setup": True}))
+# Pick an existing project and client to invoice against (created in step 3).
+projects_resp = projects_list.sync_detailed(ooti.org_pk, client=ooti.client, page_size=1)
+project_id = first_id(projects_resp)
+clients_resp = clients_list.sync_detailed(ooti.org_pk, client=ooti.client, page_size=1)
+client_id = first_id(clients_resp)
 
-##### INVOICE EXPORT
-export_data = {
-            "orguser": orguser_pk,
-            "team": team_pk,
-            "project": project_pk,
-            "type": 9,
-        }
-my_account.Imports.create_export(export_data)
+invoice = InvoiceCreateRequest(
+    project=project_id,
+    client=client_id,
+    invoice_date=api_date(),
+    references="Demo invoice",
+    is_sent=False,
+)
+show("Create invoice", invoices_create.sync_detailed(ooti.org_pk, client=ooti.client, body=invoice))
+
+show("List invoices", invoices_list.sync_detailed(ooti.org_pk, client=ooti.client, page_size=5))

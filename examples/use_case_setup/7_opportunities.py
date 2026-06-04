@@ -1,30 +1,38 @@
-from pprint import pprint
+"""Step 7 - Opportunities: create a contact and a prospective project (opportunity).
 
-from constants import *
+Legacy equivalent: ``my_account.Contacts.create_contact`` plus creating a project
+in a pipeline ``stage``. Pipeline/stage listing endpoints are not part of the
+curated client schema, so the opportunity is created as a normal project here.
+"""
 
-##### CONTACT
-contact_data = {
-            'name': 'contact test',
-            'tags':[]
-        }
-my_account.Contacts.create_contact(data=contact_data)
-pprint(my_account.Contacts.get_contacts_list())
+from __future__ import annotations
 
-#### OPPORTUNITY ###
-opportunity_data = {
-    "project_title": "hello",
-    "stage": 551,
-    "country": "FR",
-    "language": "fr",
-    "tax_rate": 10.0
-}
-my_account.Projects.create_project(opportunity_data)
-pprint(my_account.Pipelines.get_pipelines_stage_list())
+from _session import connect, show
 
-### PROPOSITION
-proposition_data = {
-    "stage": 553
-}
-pprint(my_account.Projects.update_project_details(1336, proposition_data))
-pprint(my_account.Pipelines.get_pipelines_stage_list())
-pprint(my_account.Projects.get_projects_list())
+from ooti._client.api.contacts import contacts_create, contacts_list
+from ooti._client.api.projects import projects_create
+from ooti._client.models import (
+    ContactOutputSerializerListRequest,
+    ProjectInputRequest,
+    ProjectInputRequestCountry,
+    ProjectInputRequestLanguage,
+)
+
+ooti = connect()
+
+# Contact
+contact = ContactOutputSerializerListRequest(name="Contact test", tags=[])
+show("Create contact", contacts_create.sync_detailed(ooti.org_pk, client=ooti.client, body=contact))
+show("List contacts", contacts_list.sync_detailed(ooti.org_pk, client=ooti.client, page_size=5))
+
+# Opportunity (a project with a low win probability)
+opportunity = ProjectInputRequest(
+    project_title="Opportunity test",
+    country=ProjectInputRequestCountry.FR,
+    language=ProjectInputRequestLanguage.FR,
+    probability=20,
+)
+show(
+    "Create opportunity",
+    projects_create.sync_detailed(ooti.org_pk, client=ooti.client, body=opportunity),
+)

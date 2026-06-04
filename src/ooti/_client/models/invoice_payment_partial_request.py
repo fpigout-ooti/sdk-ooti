@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
+
+T = TypeVar("T", bound="InvoicePaymentPartialRequest")
+
+
+@_attrs_define
+class InvoicePaymentPartialRequest:
+    """
+    Attributes:
+        invoice (int | None | Unset):
+        amount (float | None | Unset):
+        amount_ref (float | None | Unset):
+    """
+
+    invoice: int | None | Unset = UNSET
+    amount: float | None | Unset = UNSET
+    amount_ref: float | None | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        invoice: int | None | Unset
+        if isinstance(self.invoice, Unset):
+            invoice = UNSET
+        else:
+            invoice = self.invoice
+
+        amount: float | None | Unset
+        if isinstance(self.amount, Unset):
+            amount = UNSET
+        else:
+            amount = self.amount
+
+        amount_ref: float | None | Unset
+        if isinstance(self.amount_ref, Unset):
+            amount_ref = UNSET
+        else:
+            amount_ref = self.amount_ref
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update({})
+        if invoice is not UNSET:
+            field_dict["invoice"] = invoice
+        if amount is not UNSET:
+            field_dict["amount"] = amount
+        if amount_ref is not UNSET:
+            field_dict["amount_ref"] = amount_ref
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        d = dict(src_dict)
+
+        def _parse_invoice(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        invoice = _parse_invoice(d.pop("invoice", UNSET))
+
+        def _parse_amount(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        amount = _parse_amount(d.pop("amount", UNSET))
+
+        def _parse_amount_ref(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        amount_ref = _parse_amount_ref(d.pop("amount_ref", UNSET))
+
+        invoice_payment_partial_request = cls(
+            invoice=invoice,
+            amount=amount,
+            amount_ref=amount_ref,
+        )
+
+        invoice_payment_partial_request.additional_properties = d
+        return invoice_payment_partial_request
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

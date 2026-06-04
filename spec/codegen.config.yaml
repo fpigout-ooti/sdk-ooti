@@ -1,0 +1,6 @@
+# Configuration for openapi-python-client.
+# Regenerate the SDK client with: python scripts/generate.py
+package_name_override: _client
+# Keep generated field names close to the schema; drop the operationId tag prefix
+# noise where the generator would otherwise duplicate it.
+use_path_prefixes_for_title_model_names: false

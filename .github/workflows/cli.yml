@@ -1,0 +1,19 @@
+name: cli
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync
+      - name: Run example CLI tests
+        run: uv run --package ooti-cli pytest examples/cli/tests

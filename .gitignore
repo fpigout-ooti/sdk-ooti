@@ -1,25 +1,28 @@
 __pycache__/
-.flake8
-setup.cfg
-main.py
+*.py[cod]
 
-# Local environment files
+# Environments
+.venv/
 .env
 .ENV
 
-# File properties cache/storage on macOS
-**/.DS_Store
-
-# IDE generated files
-.Vscode
-.vscode
-.idea
-*~
-
-# Build generated
+# Build artifacts
 build/
 dist/
-ooti_api.egg-info/
+*.egg-info/
+
+# Caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# macOS
+**/.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*~
 
 # Exported files
 *.xls

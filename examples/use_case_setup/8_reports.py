@@ -1,35 +1,25 @@
-from pprint import pprint
+"""Step 8 - Reports: read organization analytics.
 
-from constants import *
+The legacy walkthrough created and generated PDF reports via
+``my_account.Reports.*``. The curated client schema does not expose the reports
+module, so this step instead reads the organization-level metrics and periods,
+which are the closest reporting/analytics endpoints available.
+"""
 
-report_data = {
-            "name": "report test",
-            "project": project_pk,
-            "type": 1,
-        }
-my_account.Reports.create_report(report_data)
-pprint(my_account.Reports.get_reports_list())
+from __future__ import annotations
 
-#### PROJECT REPORT
-report_data = {
-            "name": "my project report",
-            "project": project_pk,
-            "type": "one_pager",
-        }
-pprint(my_account.Reports.create_report(report_data))
-pprint(my_account.Reports.generate_report({"pk": 197,"project": project_pk}))
+from _session import connect, show
 
-#### TEAM REPORT
-pprint(my_account.Reports.get_reports_list())
-report_data = {
-            "name": "my team report",
-            "project": project_pk,
-            "type": "org_hours_by_collaborator",
-            "filter_team": team_pk
-        }
-generate_data = {
-    "pk": 196,
-    "project": project_pk,
-}
-pprint(my_account.Reports.generate_report(generate_data))
-pprint(my_account.Reports.create_report(report_data))
+from ooti._client.api.organizations import (
+    organizations_metrics_retrieve,
+    organizations_periods_retrieve,
+)
+
+ooti = connect()
+
+show(
+    "Organization metrics",
+    organizations_metrics_retrieve.sync_detailed(ooti.org_pk, client=ooti.client),
+)
+
+show("Organization periods", organizations_periods_retrieve.sync_detailed(client=ooti.client))

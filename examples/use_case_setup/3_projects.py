@@ -1,76 +1,76 @@
-from pprint import pprint
+"""Step 3 - Projects: client -> project -> fee project -> phase, then list.
 
-from constants import *
+Legacy equivalent: ``my_account.Clients.create_client`` / ``Projects.create_project``
+/ ``Fees.create_fee_project`` / ``Phases.create_phase``.
 
-#### CLIENT
-client_data = {
-    "company_name": "Client test",
-    "number": "11",
-    "currency": currency_pk,
-    "billing_address": "123 rue toto",
-    "team": team_pk,
-    "tags": []
-}
-my_account.Clients.create_client(client_data)
-pprint(my_account.Clients.get_clients_list(team_pk))
+Unlike the legacy script (which relied on hard-coded primary keys), this chains
+the real ids returned by each create call.
+"""
 
-#### PROJECT
-project_data = {
-            "client": client_pk,
-            "currency": currency_pk,
-            "project_title": "Project test",
-            "phases": [],
-            "project_users": [],
-            "areas": [],
-            "project_tags": [],
-            "start_date": "05-08-2022",
-            "end_date": "05-09-2022",
-            "orgusers": [org_pk],
-            "city": "Paris",
-            "country": "FR"
-        }
-my_account.Projects.create_project(project_data)
-pprint(my_account.Projects.get_projects_list(team_pk))
+from __future__ import annotations
 
+from _session import connect, created_id, show
 
-##### PHASES
-phase_data = {
-                "name": "phase test",
-                "shortname": "p t",
-                "fee_project": fee_project_pk,
-                "ffne_phase": False,
-                "in_timeline": True,
-                "pct": 5,
-                "dependants": []
-            }
-my_account.Phases.create_phase(project_pk, phase_data)
-pprint(my_account.Phases.get_phases_list(project_pk))
+from ooti._client.api.clients import clients_create, clients_list
+from ooti._client.api.fees import fees_projects_create
+from ooti._client.api.phases import phases_create, phases_list_retrieve
+from ooti._client.api.projects import projects_create, projects_list
+from ooti._client.models import (
+    ClientInputRequest,
+    FeeProjectInputRequest,
+    ProjectInputRequest,
+    ProjectInputRequestCountry,
+    ProjectPhaseInputRequest,
+)
 
-##### FEE
-fee_data = {
-                "title": "fee 2",
-                "cost": 1000,
-                "fee_pct": 10,
-                "project": project_pk,
-            }
-my_account.Fees.create_fee_project(fee_data)
-my_account.Fees.update_fee_project(project_pk, {'is_validated':True})
-my_account.Phases.create_phase(project_pk=project_pk, data={'name': 'phase1', 'pct':10, 'fee_project': fee_project_pk, 'dependants':[]})
-my_account.Phases.create_phase(project_pk=project_pk, data={'name': 'phase2', 'pct':50, 'fee_project': fee_project_pk, 'dependants':[]})
-my_account.Phases.create_phase(project_pk=project_pk, data={'name': 'phase3', 'pct':40, 'fee_project': fee_project_pk, 'dependants':[]})
-fee_project_data = {"zone_fees_base": 50}
-my_account.Fees.update_fee_project(fee_project_pk, fee_project_data)
-pprint(my_account.Phases.get_phases_list_fee_project(project_pk, fee_project_pk))
+ooti = connect()
 
+# Client
+client_resp = clients_create.sync_detailed(
+    ooti.org_pk,
+    client=ooti.client,
+    body=ClientInputRequest(
+        company_name="Client test",
+        name="Client test",
+        billing_address="1 Main Street",
+        tags=[],
+    ),
+)
+show("Create client", client_resp)
+client_id = created_id(client_resp)
 
-###### PROGRESS
-pprint(my_account.Revisions.create_phase_revision(team_pk, project_pk, {'phase': phase_pk, 'progress': 1.0, 'date': "08-08-2022"}))
-pprint(my_account.Revisions.get_revisions_phases_team_project(team_pk,project_pk))
+# Project (linked to the client we just created)
+project_resp = projects_create.sync_detailed(
+    ooti.org_pk,
+    client=ooti.client,
+    body=ProjectInputRequest(
+        project_title="Project test",
+        client=client_id,
+        city="Paris",
+        country=ProjectInputRequestCountry.FR,
+    ),
+)
+show("Create project", project_resp)
+project_id = created_id(project_resp)
 
-##### PHASES PLAN
-phaseset_data = {
-    "title": "phase set test",
-    "team": team_pk
-}
-my_account.Defaults.create_defaults_phasesets_org(phaseset_data)
-pprint(my_account.Defaults.get_defaults_phasesets_org_list())
+# Fee project (phases reference a fee project)
+fee_resp = fees_projects_create.sync_detailed(
+    ooti.org_pk,
+    client=ooti.client,
+    body=FeeProjectInputRequest(title="Fee 1", project=project_id, fee_pct=10, cost=1000),
+)
+show("Create fee project", fee_resp)
+fee_id = created_id(fee_resp)
+
+# Phase (inside the project, attached to the fee project)
+if project_id is not None:
+    phase_resp = phases_create.sync_detailed(
+        project_id,
+        client=ooti.client,
+        body=ProjectPhaseInputRequest(name="Phase 1", pct=100, fee_project=fee_id, dependants=[]),
+    )
+    show("Create phase", phase_resp)
+    show("List phases", phases_list_retrieve.sync_detailed(project_id, client=ooti.client))
+
+show("List clients", clients_list.sync_detailed(ooti.org_pk, client=ooti.client, page_size=5))
+show("List projects", projects_list.sync_detailed(ooti.org_pk, client=ooti.client, page_size=5))

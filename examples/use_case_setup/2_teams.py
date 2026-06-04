@@ -1,29 +1,25 @@
-from pprint import pprint
+"""Step 2 - Teams: add a collaborator and list the organization's users.
 
-from constants import *
+Legacy equivalent: ``my_account.Orgusers.create_orguser(...)`` /
+``my_account.Orgusers.get_orgusers_list()``.
+"""
 
-#### COLLABORATOR
-orguser_data = {
-            "email": "czheng+4@ooti.co",
-            "first_name": "Julien",
-            "last_name": "DUPUIS",
-            "role": role_pk,
-        }
-my_account.Orgusers.create_orguser(orguser_data)
-pprint(my_account.Orgusers.get_orgusers_list())
+from __future__ import annotations
 
-#### ROLE
-role_data = {
-    "title": "role test",
-    "billable_per_hour": 10,
-    "payable_per_hour": 10
-}
-my_account.Roles.create_roles(role_data)
+from _session import connect, show
 
-team_user_data = {
-    "orguser": orguser_pk,
-    "permissionsset": permission_pk,
-    "role": role_pk,
-    "team": team_pk
-}
-my_account.Teams.add_team_user(pk=team_pk, data=team_user_data)
+from ooti._client.api.orgusers import orgusers_create, orgusers_list_retrieve
+from ooti._client.models import OrgUserInputRequest
+
+ooti = connect()
+
+new_user = OrgUserInputRequest(
+    first_name="Julien",
+    last_name="Dupuis",
+    email="julien+demo@ooti.co",
+)
+show(
+    "Create org user", orgusers_create.sync_detailed(ooti.org_pk, client=ooti.client, body=new_user)
+)
+
+show("List org users", orgusers_list_retrieve.sync_detailed(ooti.org_pk, client=ooti.client))

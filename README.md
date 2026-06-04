@@ -1,188 +1,109 @@
-[![Build Status](https://app.travis-ci.com/axonepro/sdk-ooti.svg?branch=master)](https://app.travis-ci.com/axonepro/sdk-ooti)
-
-<!-- PROJECT LOGO -->
-<br />
 <p align="center">
-  <h3 align="center">SDK OOTI</h3>
-
+  <img src="static/logo.png" alt="OOTI" height="64" />
+  <h3 align="center">OOTI Python SDK</h3>
   <p align="center">
-    <a href="https://github.com/axonepro/sdk-ooti/blob/master/README.md"><strong>Explore the docs »</strong></a>
-    <br />
-    <a href="https://ooti.co/">ooti.co</a>
+    A Python client for the <a href="https://ooti.co/">OOTI</a> API.
   </p>
 </p>
 
+---
 
-<!-- TABLE OF CONTENTS -->
-<details open="open">
-  <summary>Table of Contents</summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <li><a href="#built-with">Built With</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#how-to-use">How to use</a>
-    </li>
-    <li><a href="#license">License</a></li>
-  </ol>
-</details>
+`ooti-api` 2.0 is generated from the OOTI **client schema** (`spec/openapi-client.yaml`)
+with [`openapi-python-client`](https://github.com/openapi-generators/openapi-python-client),
+and wrapped in a small hand-written **facade** that handles login, token refresh,
+and organization discovery.
 
+> **Upgrading from 1.x?** 2.0 is a breaking rewrite. See [CHANGELOG.md](CHANGELOG.md).
 
+## Requirements
 
-<!-- ABOUT THE PROJECT -->
-## About The Project
+- Python **3.11+**
 
-This sdk is for all people wanting to use the ooti API
+## Installation
 
-
-### Built With
-
-* [Python](https://www.python.org/)
-
-
-<!-- GETTING STARTED -->
-## Getting Started
-
-### Prerequisites
-
-* Python 3.7
-  - https://www.python.org/downloads/release/python-377/
-
-
-### Installation
-In case you work with virtuel environment you could, add ooti-api in your requirements.
-
-Run  the following command to install package ```ooti-api```:
 ```sh
-   pip install ooti-api
+pip install ooti-api
 ```
 
-<!-- HOW TO USE -->
-## How to use
+## Quick start
 
-1. Import
-   ```py
-   from resources import ooti
-   ```
-2. Connect to the API
-   ```py
-   my_account = ooti.OotiAPI('email', 'password')
-   my_account.connect()
-   ```
-3. Do a request
-   ```py
-   invoices = my_account.Invoices.get_invoices_list()
-   ```
+```python
+from ooti import Ooti
+from ooti._client.api.clients import clients_list
 
-## Example
+# Log in (or set OOTI_EMAIL / OOTI_PASSWORD in the environment)
+ooti = Ooti("you@example.com", "password").connect()
 
-```py
-from resources import ooti
-import pprint
+print(ooti.org_pk, ooti.teams)
 
-
-###### Connect ######
-my_account = ooti.OotiAPI('email', 'password')
-my_account.connect()
-
-
-###### Invoice ######
-invoices = my_account.Invoices.get_invoices_list()
-for invoice in invoices['data']:
-    pprint.pprint(invoice)
-
-invoice = my_account.Invoices.get_invoice_details(pk='invoice_pk')
-if(invoice['status']==404):
-    print('check the pk as it must be false')
-else:
-    pprint.pprint(invoice['data'])
-
-payload = {
-    "amount": 1000,
-}
-invoice = my_account.Invoices.create_invoice(1499, payload)
-pprint.pprint(invoice)
-
-payload = {
-    "amount": 3000,
-}
-invoice = my_account.Invoices.update_invoice(pk='invoice_pk', payload)
-pprint.pprint(invoice)
-
-###### Payment ######
-payments = my_account.Payments.get_payments_list()
-for payment in payments['data']:
-    pprint.pprint(payment)
-
-payment = my_account.Payments.get_payment_details(pk='payment_pk')
-if(payment['status']==404):
-    print('check the pk as it must be false')
-else:
-    pprint.pprint(payment['data'])
-
-payload = {
-    "amount": 1000,
-}
-payment = my_account.Payments.create_payment(1499, payload)
-pprint.pprint(payment)
-
-payload = {
-    "amount": 3000,
-}
-payment = my_account.Payments.update_payment(pk='payment_pk', payload)
-pprint.pprint(payment)
-
-###### Project ######
-projects = my_account.Projects.get_projects_list()
-for project in projects['data']:
-    pprint.pprint(project)
-
-project = my_account.Projects.get_project_details(id='project_id')
-if(project['status']==404):
-    print('check the id as it must be false')
-else:
-    pprint.pprint(project['data'])
-
-data = {
-    'business_title': 'new_title'
-}
-project = my_account.Projects.update_project_details(pk='invoice_pk', data=data)
-pprint.pprint(project)
-
-
-###### Phase ######
-phases = my_account.Phases.get_phases_list(project_pk='project_id')
-for phase in phases['data']:
-    pprint.pprint(phase)
-
-phase = my_account.Phases.get_phase_details(pk='phase_id')
-if(phase['status']==404):
-    print('check the id as it must be false')
-else:
-    pprint.pprint(phase['data'])
-
-data = {'progress': 66}
-phase = my_account.Phases.update_phase_details(pk='phase_pk', data=data)
-pprint.pprint(phase)
+# Call any generated endpoint with the authenticated client
+response = clients_list.sync_detailed(org_pk=ooti.org_pk, client=ooti.client)
+print(response.status_code)
 ```
 
-<!-- LICENSE -->
+### Authentication
+
+- **JWT (interactive):** pass `email` / `password`. `connect()` obtains `access`
+  and `refresh` tokens, sends `Authorization: JWT <access>`, and refreshes
+  automatically on a 401.
+- **API token (integrations):** pass `api_token=...`; requests are sent with the
+  `X-API-Token` header.
+
+```python
+# Integration platforms (Make, Zapier, n8n)
+ooti = Ooti(api_token="your-api-token").connect()
+```
+
+### Targeting another environment
+
+```python
+ooti = Ooti("you@example.com", "password", base_url="https://api.ooti.co").connect()
+```
+
+## How it is structured
+
+| Path | Role |
+|------|------|
+| `src/ooti/` | The facade (`Ooti`), errors, and auth flow — the stable public API |
+| `src/ooti/_client/` | **Generated** code (models + per-operation `api` functions). Never hand-edited. |
+| `spec/openapi-client.yaml` | The OpenAPI client schema — the source of truth |
+| `examples/cli/` | A small Typer CLI built on the SDK (uv workspace member) |
+
+The generated `api` functions and `models` are imported directly, e.g.
+`from ooti._client.api.projects import projects_list` and
+`from ooti._client.models import ClientInputRequest`.
+
+## Development
+
+This project uses [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync                 # create the environment
+uv run pytest tests -m "not integration"   # unit tests (mocked, no network)
+uv run ruff check .     # lint
+uv run ruff format .    # format
+uv run mypy src/ooti    # type-check the facade
+```
+
+### Regenerating the client
+
+Edit `spec/openapi-client.yaml`, then:
+
+```sh
+uv run python scripts/generate.py
+```
+
+This rewrites `src/ooti/_client/` from the spec. Generated code is committed.
+
+### Live smoke tests
+
+Opt-in tests hit a real environment and are skipped unless credentials are set:
+
+```sh
+OOTI_EMAIL=… OOTI_PASSWORD=… OOTI_BASE_URL=https://api.ooti.co \
+  uv run pytest tests -m integration
+```
+
 ## License
 
-Copyright (C) 2016-2022 AxonePro S.A.S. info@ooti.co All Rights Reserved
-
-This file is part of ooti.co.
-
-Unauthorized copying of any file in this project, via any medium is strictly prohibited. Proprietary and confidential
-
-axonepro.com can not be copied and/or distributed without the express permission of AXONEPRO.
+MIT.
